@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>日報 — グロサリー</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #f5f3ee;
+    --surface: #ffffff;
+    --surface2: #f0ede6;
+    --border: #ddd9d0;
+    --accent: #2d6a4f;
+    --accent2: #52b788;
+    --accent-warm: #c77d3b;
+    --text: #1a1a18;
+    --text-muted: #7a7a72;
+    --text-light: #aeaaa0;
+    --danger: #c0392b;
+    --tag-bg: #e8f5ee;
+    --tag-text: #2d6a4f;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  /* HEADER */
+  header {
+    background: var(--accent);
+    color: white;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+  }
+  header h1 {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+  header span {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    opacity: 0.75;
+  }
+
+  /* LAYOUT */
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 24px 16px 80px;
+  }
+
+  /* DATE NAV */
+  .date-nav {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+  }
+  .date-nav button {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 12px;
+    cursor: pointer;
+    font-size: 16px;
+    color: var(--text);
+    transition: background 0.15s;
+  }
+  .date-nav button:hover { background: var(--border); }
+  #date-display {
+    flex: 1;
+    text-align: center;
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 6px;
+    transition: background 0.15s;
+  }
+  #date-display:hover { background: var(--surface2); }
+  #date-input {
+    display: none;
+    border: 1px solid var(--accent2);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 14px;
+    font-family: 'DM Mono', monospace;
+  }
+  .date-nav .today-btn {
+    font-size: 12px;
+    padding: 4px 10px;
+    background: var(--tag-bg);
+    border-color: var(--accent2);
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  /* SECTION CARD */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 16px;
+    overflow: hidden;
+    transition: box-shadow 0.2s;
+  }
+  .card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.07); }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 18px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+  }
+  .card-header .icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    flex-shrink: 0;
+  }
+  .icon-green { background: #d8f3dc; }
+  .icon-amber { background: #fef3c7; }
+  .icon-blue  { background: #dbeafe; }
+  .icon-red   { background: #fee2e2; }
+  .icon-purple{ background: #ede9fe; }
+
+  .card-header h2 {
+    font-size: 13px;
+    font-weight: 700;
+    flex: 1;
+    letter-spacing: 0.03em;
+  }
+  .toggle-arrow {
+    font-size: 11px;
+    color: var(--text-muted);
+    transition: transform 0.2s;
+  }
+  .card.collapsed .toggle-arrow { transform: rotate(-90deg); }
+
+  .card-body {
+    padding: 16px 18px;
+    transition: all 0.2s;
+  }
+  .card.collapsed .card-body { display: none; }
+
+  /* TEXTAREA */
+  textarea {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 13.5px;
+    line-height: 1.8;
+    color: var(--text);
+    background: var(--bg);
+    resize: vertical;
+    min-height: 80px;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    outline: none;
+  }
+  textarea:focus {
+    border-color: var(--accent2);
+    box-shadow: 0 0 0 3px rgba(82,183,136,0.15);
+    background: white;
+  }
+  textarea::placeholder { color: var(--text-light); font-size: 13px; }
+
+  /* CHECKLIST */
+  .checklist { display: flex; flex-direction: column; gap: 6px; }
+  .check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 7px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+  }
+  .check-item input[type="checkbox"] {
+    margin-top: 3px;
+    accent-color: var(--accent);
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+  .check-item label {
+    font-size: 13px;
+    cursor: pointer;
+    flex: 1;
+    line-height: 1.6;
+  }
+  .check-item.done label {
+    text-decoration: line-through;
+    color: var(--text-muted);
+  }
+  .add-check {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .add-check input[type="text"] {
+    flex: 1;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 10px;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 13px;
+    background: var(--bg);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .add-check input:focus { border-color: var(--accent2); background: white; }
+  .btn-add {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 7px;
+    padding: 6px 14px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    transition: background 0.15s;
+  }
+  .btn-add:hover { background: #245c43; }
+
+  /* SCORE */
+  .score-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+  .score-label { font-size: 12px; color: var(--text-muted); min-width: 100px; }
+  .stars { display: flex; gap: 4px; }
+  .star {
+    font-size: 20px;
+    cursor: pointer;
+    transition: transform 0.1s;
+    color: #d1cfc9;
+    user-select: none;
+  }
+  .star:hover, .star.on { color: #f59e0b; transform: scale(1.15); }
+
+  /* SAVE BAR */
+  .save-bar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    z-index: 100;
+    box-shadow: 0 -4px 16px rgba(0,0,0,0.06);
+  }
+  .btn-save {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 28px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: 'Noto Sans JP', sans-serif;
+    letter-spacing: 0.05em;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .btn-save:hover { background: #245c43; }
+  .btn-save:active { transform: scale(0.97); }
+  .btn-export {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 18px;
+    cursor: pointer;
+    font-size: 13px;
+    font-family: 'Noto Sans JP', sans-serif;
+    color: var(--text);
+    transition: background 0.15s;
+  }
+  .btn-export:hover { background: var(--border); }
+  .save-status {
+    font-size: 12px;
+    color: var(--accent);
+    font-weight: 500;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .save-status.show { opacity: 1; }
+
+  /* HISTORY PANEL */
+  .history-toggle {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 14px;
+    cursor: pointer;
+    font-size: 12px;
+    font-family: 'Noto Sans JP', sans-serif;
+    color: var(--text-muted);
+    margin-left: auto;
+    transition: background 0.15s;
+  }
+  .history-toggle:hover { background: var(--surface2); }
+
+  #history-panel {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 16px;
+    padding: 16px 18px;
+  }
+  #history-panel.open { display: block; }
+  #history-panel h3 { font-size: 13px; font-weight: 700; margin-bottom: 12px; color: var(--text-muted); }
+  .history-list { display: flex; flex-direction: column; gap: 6px; max-height: 240px; overflow-y: auto; }
+  .history-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: 7px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.15s;
+    font-size: 13px;
+  }
+  .history-item:hover { background: var(--surface2); }
+  .history-item .hdate { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text-muted); min-width: 90px; }
+  .history-item .hpreview { flex: 1; color: var(--text); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .history-item .del-btn {
+    font-size: 11px;
+    color: var(--danger);
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: #fee2e2;
+    border: none;
+    font-family: 'Noto Sans JP', sans-serif;
+  }
+  .history-item .del-btn:hover { background: #fca5a5; }
+
+  /* TAG BADGES */
+  .badge {
+    display: inline-block;
+    background: var(--tag-bg);
+    color: var(--tag-text);
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    letter-spacing: 0.05em;
+    margin-right: 4px;
+  }
+
+  /* HELPER TEXT */
+  .helper { font-size: 11px; color: var(--text-light); margin-bottom: 8px; }
+
+  /* EMPTY STATE */
+  .empty-history { text-align: center; color: var(--text-light); font-size: 13px; padding: 20px; }
+
+  /* DELETE check item */
+  .check-item .del-check {
+    font-size: 11px;
+    color: var(--text-light);
+    cursor: pointer;
+    padding: 0 4px;
+    transition: color 0.15s;
+  }
+  .check-item .del-check:hover { color: var(--danger); }
+
+  @media (max-width: 600px) {
+    .score-label { min-width: 80px; }
+    .date-nav { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📋 日報 — グロサリー部門</h1>
+  <span id="header-date"></span>
+</header>
+
+<div class="container">
+
+  <!-- DATE NAV -->
+  <div class="date-nav">
+    <button id="prev-btn">◀</button>
+    <div id="date-display"></div>
+    <input type="date" id="date-input">
+    <button class="today-btn" id="today-btn">今日</button>
+    <button id="next-btn">▶</button>
+  </div>
+
+  <!-- HISTORY -->
+  <div style="display:flex;gap:8px;margin-bottom:12px;align-items:center;">
+    <span style="font-size:12px;color:var(--text-muted);">保存済み日報を閲覧・編集できます</span>
+    <button class="history-toggle" id="history-toggle-btn">📁 過去の日報</button>
+  </div>
+  <div id="history-panel">
+    <h3>📁 保存済み日報</h3>
+    <div class="history-list" id="history-list"></div>
+  </div>
+
+  <!-- SECTION 1: 今日やったこと -->
+  <div class="card" id="card-tasks">
+    <div class="card-header" onclick="toggleCard('card-tasks')">
+      <div class="icon icon-green">✅</div>
+      <h2>今日やったこと <span class="badge">作業記録</span></h2>
+      <span class="toggle-arrow">▼</span>
+    </div>
+    <div class="card-body">
+      <p class="helper">作業内容を箇条書きや文章で自由に。「発注」「棚整理」「パート指示」など何でも。</p>
+      <textarea id="field-tasks" rows="5" placeholder="例：&#10;・飲料コーナーの棚整理（10〜11時）&#10;・週次発注（菓子・乾物）&#10;・レジシフト調整（パートAさんと確認）"></textarea>
+    </div>
+  </div>
+
+  <!-- SECTION 2: 売場・売上の気づき -->
+  <div class="card" id="card-obs">
+    <div class="card-header" onclick="toggleCard('card-obs')">
+      <div class="icon icon-amber">👀</div>
+      <h2>売場・売上の気づき <span class="badge">観察</span></h2>
+      <span class="toggle-arrow">▼</span>
+    </div>
+    <div class="card-body">
+      <p class="helper">「この商品が動いていない」「お客様がここで立ち止まっていた」など、ぼんやりした感覚でもOK。</p>
+      <textarea id="field-obs" rows="4" placeholder="例：&#10;・カップラーメンの棚、欠品が目立つ&#10;・特売品のPOPが古いまま&#10;・〇〇番地にお客様が来ていない気がする"></textarea>
+    </div>
+  </div>
+
+  <!-- SECTION 3: うまくいかなかったこと -->
+  <div class="card" id="card-issues">
+    <div class="card-header" onclick="toggleCard('card-issues')">
+      <div class="icon icon-red">⚠️</div>
+      <h2>うまくいかなかったこと・課題 <span class="badge">改善</span></h2>
+      <span class="toggle-arrow">▼</span>
+    </div>
+    <div class="card-body">
+      <p class="helper">失敗・トラブル・時間が足りなかった理由など。責めるためではなく、パターンを見つけるために。</p>
+      <textarea id="field-issues" rows="4" placeholder="例：&#10;・発注ミスで欠品を出してしまった&#10;・メンテナンスの時間が取れなかった（理由：レジ応援）&#10;・本部からの新商品、置き場所が決まらない"></textarea>
+    </div>
+  </div>
+
+  <!-- SECTION 4: やること・明日に持ち越し（チェックリスト） -->
+  <div class="card" id="card-todo">
+    <div class="card-header" onclick="toggleCard('card-todo')">
+      <div class="icon icon-blue">📌</div>
+      <h2>明日・今後やること <span class="badge">ToDoリスト</span></h2>
+      <span class="toggle-arrow">▼</span>
+    </div>
+    <div class="card-body">
+      <p class="helper">チェックボックス形式。完了したらチェックを入れてください。</p>
+      <div class="checklist" id="todo-list"></div>
+      <div class="add-check">
+        <input type="text" id="todo-input" placeholder="タスクを追加…" onkeydown="if(event.key==='Enter')addTodo()">
+        <button class="btn-add" onclick="addTodo()">追加</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 5: 試したいこと・アイデア -->
+  <div class="card" id="card-ideas">
+    <div class="card-header" onclick="toggleCard('card-ideas')">
+      <div class="icon icon-purple">💡</div>
+      <h2>試したいこと・アイデア <span class="badge">改善案</span></h2>
+      <span class="toggle-arrow">▼</span>
+    </div>
+    <div class="card-body">
+      <p class="helper">「こうすれば売れるかも」「あの棚を変えてみたい」など、どんな小さなアイデアでも書き留めておく場所。</p>
+      <textarea id="field-ideas" rows="3" placeholder="例：&#10;・お菓子コーナーにお菓子×飲み物のクロスMDを試してみたい&#10;・欠品しやすい商品リストを作って発注チェックを改善したい"></textarea>
+    </div>
+  </div>
+
+  <!-- SECTION 6: 今日の振り返り -->
+  <div class="card" id="card-review">
+    <div class="card-header" onclick="toggleCard('card-review')">
+      <div class="icon icon-green">🌿</div>
+      <h2>今日の振り返り・一言 <span class="badge">まとめ</span></h2>
+      <span class="toggle-arrow">▼</span>
+    </div>
+    <div class="card-body">
+      <textarea id="field-review" rows="3" placeholder="今日一日を一言で振り返るとしたら？どんな感情でもOK。"></textarea>
+      <div class="score-row">
+        <span class="score-label">今日の充実度</span>
+        <div class="stars" id="stars-row">
+          <span class="star" data-v="1" onclick="setStar(1)">★</span>
+          <span class="star" data-v="2" onclick="setStar(2)">★</span>
+          <span class="star" data-v="3" onclick="setStar(3)">★</span>
+          <span class="star" data-v="4" onclick="setStar(4)">★</span>
+          <span class="star" data-v="5" onclick="setStar(5)">★</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<!-- IMPORT MODAL -->
+<div id="import-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;align-items:center;justify-content:center;">
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;width:min(560px,95vw);max-height:85vh;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+    <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;">
+      <span style="font-size:18px;">📥</span>
+      <h3 style="font-size:15px;font-weight:700;flex:1;">行動ログをインポート</h3>
+      <button onclick="closeImport()" style="background:none;border:none;font-size:20px;cursor:pointer;color:var(--text-muted);line-height:1;">✕</button>
+    </div>
+    <div style="padding:16px 20px;flex:1;overflow-y:auto;">
+      <p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">スマホアプリで整形したテキストを貼り付けてください。各欄に自動で流し込まれます。</p>
+      <textarea id="import-textarea" rows="14" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-family:'Noto Sans JP',sans-serif;font-size:13px;line-height:1.8;background:var(--bg);color:var(--text);resize:vertical;outline:none;" placeholder="ここにコピーしたテキストを貼り付け…&#10;&#10;IMPORT_DATE:2026-05-13&#10;【今日やったこと】&#10;・品出し作業…&#10;【売場・売上の気づき】&#10;…"></textarea>
+    </div>
+    <div style="padding:14px 20px;border-top:1px solid var(--border);display:flex;gap:10px;">
+      <button onclick="executeImport()" style="flex:1;background:var(--accent);color:white;border:none;border-radius:8px;padding:10px;font-family:'Noto Sans JP',sans-serif;font-size:14px;font-weight:700;cursor:pointer;">✅ インポート実行</button>
+      <button onclick="closeImport()" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 18px;font-family:'Noto Sans JP',sans-serif;font-size:13px;cursor:pointer;color:var(--text-muted);">キャンセル</button>
+    </div>
+  </div>
+</div>
+
+<!-- SAVE BAR -->
+<div class="save-bar">
+  <button class="btn-save" onclick="saveReport()">💾 保存</button>
+  <button class="btn-export" onclick="exportTxt()">📄 テキスト出力</button>
+  <button class="btn-export" onclick="openImport()" style="background:var(--tag-bg);border-color:var(--accent2);color:var(--accent);font-weight:700;">📥 インポート</button>
+  <span class="save-status" id="save-status">✓ 保存しました</span>
+  <button class="history-toggle" id="history-toggle-btn2" onclick="toggleHistory()">📁 過去の日報</button>
+</div>
+
+<script>
+// ============================================================
+// STATE
+// ============================================================
+let currentDate = todayStr();
+let starValue = 0;
+let todos = []; // {id, text, done}
+
+// ============================================================
+// UTILS
+// ============================================================
+function todayStr() {
+  const d = new Date();
+  return d.toISOString().slice(0,10);
+}
+function formatDate(str) {
+  const d = new Date(str + 'T00:00:00');
+  const days = ['日','月','火','水','木','金','土'];
+  return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日（${days[d.getDay()]}）`;
+}
+function storageKey(date) { return 'daily_report_' + date; }
+
+// ============================================================
+// DATE NAV
+// ============================================================
+function updateDateDisplay() {
+  document.getElementById('date-display').textContent = formatDate(currentDate);
+  document.getElementById('header-date').textContent = currentDate;
+}
+document.getElementById('prev-btn').onclick = () => {
+  const d = new Date(currentDate + 'T00:00:00');
+  d.setDate(d.getDate() - 1);
+  currentDate = d.toISOString().slice(0,10);
+  loadReport();
+};
+document.getElementById('next-btn').onclick = () => {
+  const d = new Date(currentDate + 'T00:00:00');
+  d.setDate(d.getDate() + 1);
+  currentDate = d.toISOString().slice(0,10);
+  loadReport();
+};
+document.getElementById('today-btn').onclick = () => {
+  currentDate = todayStr();
+  loadReport();
+};
+document.getElementById('date-display').onclick = () => {
+  const inp = document.getElementById('date-input');
+  const disp = document.getElementById('date-display');
+  inp.value = currentDate;
+  inp.style.display = 'block';
+  disp.style.display = 'none';
+  inp.focus();
+};
+document.getElementById('date-input').onchange = (e) => {
+  if (e.target.value) {
+    currentDate = e.target.value;
+    loadReport();
+  }
+  e.target.style.display = 'none';
+  document.getElementById('date-display').style.display = 'block';
+};
+document.getElementById('date-input').onblur = (e) => {
+  e.target.style.display = 'none';
+  document.getElementById('date-display').style.display = 'block';
+};
+
+// ============================================================
+// CARD TOGGLE
+// ============================================================
+function toggleCard(id) {
+  document.getElementById(id).classList.toggle('collapsed');
+}
+
+// ============================================================
+// STARS
+// ============================================================
+function setStar(v) {
+  starValue = v;
+  renderStars();
+}
+function renderStars() {
+  document.querySelectorAll('.star').forEach(s => {
+    s.classList.toggle('on', parseInt(s.dataset.v) <= starValue);
+  });
+}
+
+// ============================================================
+// TODOS
+// ============================================================
+function addTodo() {
+  const inp = document.getElementById('todo-input');
+  const text = inp.value.trim();
+  if (!text) return;
+  todos.push({ id: Date.now(), text, done: false });
+  inp.value = '';
+  renderTodos();
+}
+function toggleTodo(id) {
+  const t = todos.find(x => x.id === id);
+  if (t) { t.done = !t.done; renderTodos(); }
+}
+function deleteTodo(id) {
+  todos = todos.filter(x => x.id !== id);
+  renderTodos();
+}
+function renderTodos() {
+  const list = document.getElementById('todo-list');
+  list.innerHTML = '';
+  todos.forEach(t => {
+    const div = document.createElement('div');
+    div.className = 'check-item' + (t.done ? ' done' : '');
+    div.innerHTML = `
+      <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTodo(${t.id})">
+      <label onclick="toggleTodo(${t.id})">${escHtml(t.text)}</label>
+      <span class="del-check" onclick="deleteTodo(${t.id})" title="削除">✕</span>
+    `;
+    list.appendChild(div);
+  });
+}
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ============================================================
+// SAVE / LOAD
+// ============================================================
+function getFormData() {
+  return {
+    date: currentDate,
+    tasks: document.getElementById('field-tasks').value,
+    obs: document.getElementById('field-obs').value,
+    issues: document.getElementById('field-issues').value,
+    ideas: document.getElementById('field-ideas').value,
+    review: document.getElementById('field-review').value,
+    star: starValue,
+    todos: JSON.parse(JSON.stringify(todos)),
+    savedAt: new Date().toISOString()
+  };
+}
+function setFormData(data) {
+  document.getElementById('field-tasks').value = data.tasks || '';
+  document.getElementById('field-obs').value = data.obs || '';
+  document.getElementById('field-issues').value = data.issues || '';
+  document.getElementById('field-ideas').value = data.ideas || '';
+  document.getElementById('field-review').value = data.review || '';
+  starValue = data.star || 0;
+  renderStars();
+  todos = data.todos || [];
+  renderTodos();
+}
+function clearForm() {
+  setFormData({});
+}
+function saveReport() {
+  const data = getFormData();
+  localStorage.setItem(storageKey(currentDate), JSON.stringify(data));
+  const s = document.getElementById('save-status');
+  s.classList.add('show');
+  setTimeout(() => s.classList.remove('show'), 2000);
+  renderHistory();
+}
+function loadReport() {
+  updateDateDisplay();
+  const raw = localStorage.getItem(storageKey(currentDate));
+  if (raw) {
+    try { setFormData(JSON.parse(raw)); } catch { clearForm(); }
+  } else {
+    clearForm();
+  }
+}
+
+// ============================================================
+// HISTORY
+// ============================================================
+function getAllKeys() {
+  const keys = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith('daily_report_')) keys.push(k);
+  }
+  return keys.sort().reverse();
+}
+function renderHistory() {
+  const list = document.getElementById('history-list');
+  const keys = getAllKeys();
+  if (!keys.length) {
+    list.innerHTML = '<div class="empty-history">まだ保存された日報はありません</div>';
+    return;
+  }
+  list.innerHTML = '';
+  keys.forEach(k => {
+    const date = k.replace('daily_report_', '');
+    let preview = '';
+    try {
+      const d = JSON.parse(localStorage.getItem(k));
+      const first = d.tasks || d.obs || d.review || '';
+      preview = first.replace(/\n/g,' ').slice(0,30) + (first.length>30?'…':'');
+    } catch {}
+    const div = document.createElement('div');
+    div.className = 'history-item';
+    div.innerHTML = `
+      <span class="hdate">${date}</span>
+      <span class="hpreview">${preview || '（記録あり）'}</span>
+      <button class="del-btn" onclick="deleteReport('${date}',event)">削除</button>
+    `;
+    div.onclick = (e) => {
+      if (e.target.classList.contains('del-btn')) return;
+      currentDate = date;
+      loadReport();
+      toggleHistory(false);
+    };
+    list.appendChild(div);
+  });
+}
+function deleteReport(date, e) {
+  e.stopPropagation();
+  if (!confirm(`${date} の日報を削除しますか？`)) return;
+  localStorage.removeItem(storageKey(date));
+  renderHistory();
+}
+let historyOpen = false;
+function toggleHistory(force) {
+  historyOpen = (force !== undefined) ? force : !historyOpen;
+  document.getElementById('history-panel').classList.toggle('open', historyOpen);
+  renderHistory();
+}
+document.getElementById('history-toggle-btn').onclick = () => toggleHistory();
+
+// ============================================================
+// EXPORT
+// ============================================================
+function exportTxt() {
+  const d = getFormData();
+  const stars = '★'.repeat(d.star) + '☆'.repeat(5-d.star);
+  const todoLines = (d.todos||[]).map(t => `  [${t.done?'✓':' '}] ${t.text}`).join('\n') || '  （なし）';
+  const txt = `
+==========================================
+日報 ${d.date}
+==========================================
+
+【今日やったこと】
+${d.tasks || '（記入なし）'}
+
+【売場・売上の気づき】
+${d.obs || '（記入なし）'}
+
+【うまくいかなかったこと・課題】
+${d.issues || '（記入なし）'}
+
+【明日・今後やること】
+${todoLines}
+
+【試したいこと・アイデア】
+${d.ideas || '（記入なし）'}
+
+【今日の振り返り】
+${d.review || '（記入なし）'}
+
+充実度: ${stars}
+
+------------------------------------------
+保存日時: ${d.savedAt ? new Date(d.savedAt).toLocaleString('ja-JP') : '未保存'}
+==========================================
+`.trim();
+
+  const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `日報_${d.date}.txt`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// ============================================================
+// IMPORT
+// ============================================================
+function openImport() {
+  const overlay = document.getElementById('import-overlay');
+  overlay.style.display = 'flex';
+  document.getElementById('import-textarea').value = '';
+  document.getElementById('import-textarea').focus();
+}
+function closeImport() {
+  document.getElementById('import-overlay').style.display = 'none';
+}
+function executeImport() {
+  const raw = document.getElementById('import-textarea').value.trim();
+  if (!raw) { alert('テキストが空です。貼り付けてから実行してください。'); return; }
+
+  // 日付を抽出
+  const dateMatch = raw.match(/IMPORT_DATE:(\d{4}-\d{2}-\d{2})/);
+  if (dateMatch) {
+    currentDate = dateMatch[1];
+    updateDateDisplay();
+  }
+
+  // セクション抽出ヘルパー
+  function extractSection(text, label) {
+    const regex = new RegExp(`【${label}】\\s*([\\s\\S]*?)(?=【|$)`);
+    const m = text.match(regex);
+    if (!m) return '';
+    return m[1].trim().replace(/^（特になし）$/m, '');
+  }
+
+  const tasks  = extractSection(raw, '今日やったこと');
+  const obs    = extractSection(raw, '売場・売上の気づき');
+  const issues = extractSection(raw, 'うまくいかなかったこと・課題');
+  const todos_raw = extractSection(raw, '明日・今後やること');
+  const ideas  = extractSection(raw, '試したいこと・アイデア');
+  const review = extractSection(raw, '今日の振り返り・一言');
+
+  // ToDoはインポートテキストの箇条書きをチェックリストに変換
+  const existingTodos = [...todos];
+  if (todos_raw) {
+    todos_raw.split('\n').forEach(line => {
+      const t = line.replace(/^[・\-\*]\s*/, '').trim();
+      if (t && t !== '（特になし）') {
+        existingTodos.push({ id: Date.now() + Math.random(), text: t, done: false });
+      }
+    });
+  }
+
+  // 現在の内容に追記するか上書きか確認
+  const current = getFormData();
+  const hasData = current.tasks || current.obs || current.issues || current.review;
+  let mode = 'overwrite';
+  if (hasData) {
+    const choice = confirm(
+      `この日付（${currentDate}）にすでに記録があります。\n\n` +
+      `OK → 追記（既存の内容に追加）\nキャンセル → 上書き（既存を置き換え）`
+    );
+    mode = choice ? 'append' : 'overwrite';
+  }
+
+  if (mode === 'append') {
+    const sep = '\n---（インポート）---\n';
+    document.getElementById('field-tasks').value  = (current.tasks  ? current.tasks  + sep : '') + tasks;
+    document.getElementById('field-obs').value    = (current.obs    ? current.obs    + sep : '') + obs;
+    document.getElementById('field-issues').value = (current.issues ? current.issues + sep : '') + issues;
+    document.getElementById('field-ideas').value  = (current.ideas  ? current.ideas  + sep : '') + ideas;
+    document.getElementById('field-review').value = (current.review ? current.review + sep : '') + review;
+    todos = existingTodos;
+  } else {
+    document.getElementById('field-tasks').value  = tasks;
+    document.getElementById('field-obs').value    = obs;
+    document.getElementById('field-issues').value = issues;
+    document.getElementById('field-ideas').value  = ideas;
+    document.getElementById('field-review').value = review;
+    todos = existingTodos.filter(t => !current.todos?.some(ct => ct.text === t.text));
+  }
+
+  renderTodos();
+  closeImport();
+
+  // 保存ステータス表示
+  const s = document.getElementById('save-status');
+  s.textContent = '✓ インポートしました（保存するには「保存」を押してください）';
+  s.classList.add('show');
+  setTimeout(() => {
+    s.textContent = '✓ 保存しました';
+    s.classList.remove('show');
+  }, 4000);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+loadReport();
+</script>
+</body>
+</html>
